@@ -6,6 +6,7 @@
 #   bash ~/tv-fix/tv.sh scan      list what's on the TV and copy it, to paste to Claude
 #   bash ~/tv-fix/tv.sh apply     switch off the apps in the list (asks first)
 #   bash ~/tv-fix/tv.sh undo      switch everything back on
+#   bash ~/tv-fix/tv.sh check     after a TV software update: see if anything came back, fix it
 #   bash ~/tv-fix/tv.sh finish    disconnect (then turn USB debugging off on the TV)
 #
 # Apps are DISABLED (pm disable-user), never uninstalled: `undo` brings every one back, and so
@@ -21,6 +22,12 @@ TOOLS="$DIR/platform-tools"
 ADB="$TOOLS/adb"
 SERIAL_FILE="$DIR/tv-address.txt"   # the TV's address on your home network; stays on this Mac
 DISABLED_LOG="$DIR/disabled.txt"    # every app this script switched off, so `undo` is exact
+
+# Extras set up by hand (see README, "Extras"); `check` puts them back after a TV update.
+ADBLOCK_DNS="dns.adguard-dns.com"
+PROJECTIVY="com.spocky.projengmenu"
+AERIAL="com.neilturner.aerialviews"
+AERIAL_DREAM="com.neilturner.aerialviews/.ui.screensaver.DreamActivity"
 
 # Google's official downloads. Newest first; the older ones are for older macOS versions
 # (r31.0.3 is the last Intel-only build and still has `adb pair`).
@@ -357,8 +364,164 @@ cmd_finish() {
   say "Your changes stay; to undo later, turn it back on and run connect, then undo."
 }
 
+ask_yes() {  # true only if the person types yes
+  local a
+  printf '%s Type yes or no: ' "$1"
+  read -r a
+  [ "$a" = "yes" ]
+}
+
+installed() {
+  tv pm list packages "$1" | sed 's/^package://' | grep -qx "$1"
+}
+
+app_name() {
+  case "$1" in
+    "$PROJECTIVY") echo "Projectivy Launcher" ;;
+    "$AERIAL") echo "Aerial Views" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# TCL's TclAppBoot stops apps starting themselves (at boot, or as a screensaver) unless they hold
+# an app-op. Android 12/13 call it APP_AUTO_START; Android 14 renamed it AUTO_START and also checks
+# ASSOC_START (CleanYourTV, docs/TROUBLESHOOTING.md). A TV update can reset these.
+OPS=""
+autostart_ok() {
+  local op
+  for op in $OPS; do
+    tv appops get "$1" "$op" | grep -q "$op: allow" || return 1
+  done
+}
+
+allow_autostart() {
+  local op
+  for op in $OPS; do
+    tv appops set "$1" "$op" allow >/dev/null
+  done
+  tv appops write-settings >/dev/null   # app-ops are saved lazily; without this a restart drops them
+}
+
+cmd_check() {
+  need_tv
+  local p back="" n fw_now fw_then android dns_mode dns_host saver issues=0
+  bold "Checking the TV ..."
+  say ""
+
+  # 1. Has the TV's software changed since the first scan?
+  fw_now=$(tv getprop ro.build.display.id)
+  fw_then=""
+  [ -f "$DIR/backup-original.txt" ] && fw_then=$(sed -n 's/^firmware: //p' "$DIR/backup-original.txt" | head -n 1)
+  if [ -n "$fw_then" ] && [ "$fw_now" != "$fw_then" ]; then
+    warn "The TV's software was updated: $fw_then  ->  $fw_now"
+    say "  After checking below, also run:  bash ~/tv-fix/tv.sh apply   (catches new TCL apps)"
+  else
+    ok "TV software: $fw_now"
+  fi
+
+  android=$(tv getprop ro.build.version.release | cut -d. -f1)
+  case "$android" in
+    1[4-9]|[2-9][0-9]) OPS="AUTO_START ASSOC_START" ;;
+    *) OPS="APP_AUTO_START" ;;
+  esac
+
+  # 2. Apps this Mac switched off: has the TV switched any back on?
+  if [ -s "$DISABLED_LOG" ]; then
+    tv pm list packages | sed 's/^package://' | sort > "$DIR/.check.all"
+    tv pm list packages -d | sed 's/^package://' | sort > "$DIR/.check.dis"
+    n=0
+    # shellcheck disable=SC2013  # one package name per line, no spaces
+    for p in $(sort -u "$DISABLED_LOG"); do
+      valid_pkg "$p" || continue
+      grep -qx "$p" "$DIR/.check.all" || continue   # the update removed it: nothing to do
+      n=$((n + 1))
+      grep -qx "$p" "$DIR/.check.dis" || back="$back $p"
+    done
+    rm -f "$DIR/.check.all" "$DIR/.check.dis"
+    if [ -z "$back" ]; then
+      ok "Switched-off apps: all $n still off"
+    else
+      issues=$((issues + 1))
+      warn "These apps were switched back on:"
+      for p in $back; do say "  $p"; done
+      if ask_yes "Switch them off again?"; then
+        for p in $back; do
+          if tv pm disable-user --user 0 "$p" | grep -q 'disabled-user'; then ok "  off: $p"
+          else warn "  the TV refused: $p"; fi
+        done
+      fi
+    fi
+  else
+    say "Switched-off apps: none yet from this Mac (run apply first)"
+  fi
+
+  # 3. Projectivy and Aerial Views: still allowed to start by themselves?
+  for p in "$PROJECTIVY" "$AERIAL"; do
+    installed "$p" || continue
+    if autostart_ok "$p"; then
+      ok "$(app_name "$p"): allowed to start by itself"
+    else
+      issues=$((issues + 1))
+      warn "$(app_name "$p") is blocked from starting by itself again (TCL's startup blocker)."
+      if ask_yes "Allow it again?"; then
+        allow_autostart "$p"
+        if autostart_ok "$p"; then ok "  fixed"; else warn "  still blocked: copy this window and paste it to Claude"; fi
+      fi
+    fi
+  done
+
+  # 4. Projectivy's Home-button switch (Accessibility). Only the TV's own menu should turn it on.
+  if installed "$PROJECTIVY"; then
+    if tv settings get secure enabled_accessibility_services | grep -q "$PROJECTIVY"; then
+      ok "Projectivy's Home button switch: on"
+    else
+      issues=$((issues + 1))
+      warn "Projectivy's Home button switch is off."
+      say "  On the TV: Settings > Accessibility > Projectivy Launcher > Enable (choose Allow)."
+    fi
+  fi
+
+  # 5. Ad-blocking DNS
+  dns_mode=$(tv settings get global private_dns_mode)
+  dns_host=$(tv settings get global private_dns_specifier)
+  if [ "$dns_mode" = "hostname" ] && [ "$dns_host" = "$ADBLOCK_DNS" ]; then
+    ok "Ad-blocking DNS: on"
+  else
+    issues=$((issues + 1))
+    warn "Ad-blocking DNS is off."
+    if ask_yes "Turn it back on?"; then
+      tv settings put global private_dns_mode hostname >/dev/null
+      tv settings put global private_dns_specifier "$ADBLOCK_DNS" >/dev/null
+      ok "  on"
+    fi
+  fi
+
+  # 6. Aerial Views as the screensaver
+  if installed "$AERIAL"; then
+    saver=$(tv settings get secure screensaver_components)
+    if [ "$saver" = "$AERIAL_DREAM" ]; then
+      ok "Screensaver: Aerial Views"
+    else
+      issues=$((issues + 1))
+      warn "The screensaver is no longer Aerial Views."
+      if ask_yes "Set it back?"; then
+        tv settings put secure screensaver_components "$AERIAL_DREAM" >/dev/null
+        ok "  set"
+      fi
+    fi
+  fi
+
+  say ""
+  if [ "$issues" -eq 0 ]; then
+    ok "All good: nothing came back."
+  else
+    say "Done. Restart the TV, then check that Projectivy comes up."
+  fi
+  say "When you're finished:  bash ~/tv-fix/tv.sh finish"
+}
+
 usage() {
-  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 case "${1:-}" in
@@ -367,6 +530,7 @@ case "${1:-}" in
   scan)    cmd_scan ;;
   apply)   shift; cmd_apply "${1:-}" ;;
   undo)    cmd_undo ;;
+  check)   cmd_check ;;
   finish)  cmd_finish ;;
   *)       usage ;;
 esac

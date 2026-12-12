@@ -112,6 +112,41 @@ on lets other devices on your Wi-Fi try to connect to the TV. Your changes stay 
 
 ---
 
+## After a TV software update
+
+TCL updates can quietly undo things: switch some apps back on, block Projectivy from starting
+by itself again, or reset the screensaver. Every so often, and always after an update:
+
+1. On the TV: **Settings > System > Developer options**, turn **USB debugging on**.
+2. On the Mac, in Terminal:
+   ```
+   bash ~/tv-fix/tv.sh connect
+   bash ~/tv-fix/tv.sh check
+   ```
+   `check` lists anything that came back and asks before fixing each one. If it says the TV's
+   software was updated, also run `bash ~/tv-fix/tv.sh apply` to catch any new TCL apps.
+3. Close up as in Part 3.
+
+---
+
+## Extras
+
+Set up by hand over the same connection. `check` notices if an update undoes any of them. To undo
+one yourself, connect first, then paste its undo line into Terminal.
+
+| Extra | What it does | Undo |
+|---|---|---|
+| **Projectivy auto-start** | Lets Projectivy start by itself after a restart. Without it, TCL's startup blocker turns the Home button override off at every restart | `~/tv-fix/platform-tools/adb shell "appops set com.spocky.projengmenu APP_AUTO_START default; appops write-settings"` |
+| **Ad-blocking DNS** | Every app's internet lookups go through AdGuard DNS, which blocks ad and tracking servers | `~/tv-fix/platform-tools/adb shell settings put global private_dns_mode opportunistic` |
+| **Faster animations** | Menu animations at half length | `~/tv-fix/platform-tools/adb shell "settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1"` |
+| **Aerial Views screensaver** | Apple TV-style drone footage when idle ([Aerial Views](https://github.com/theothernt/AerialViews), open source) | `~/tv-fix/platform-tools/adb shell settings put secure screensaver_components com.google.android.apps.tv.dreamx/.service.Backdrop` |
+
+Extra apps switched off on request (Play Games, YouTube Music, the Google movie store, TalkBack,
+the USB player, the soundbar updater, printing, calendar sync) are in `disabled.txt`, so `undo`
+brings them back with the rest.
+
+---
+
 ## What gets switched off
 
 The full list, with what each app does, is in [`packages/tcl-google-tv.txt`](packages/tcl-google-tv.txt).
@@ -134,12 +169,13 @@ combines its 51 TCL Google TV lists and keeps only the well-agreed entries.
 | "Can't reach the TV" | Is the TV on, and the Mac on the same Wi-Fi? Run `connect` again: the TV's address can change. |
 | The TV never asked "Allow USB debugging?" | Make sure USB debugging is on, then run `connect` again. |
 | Something on the TV stopped working | `bash ~/tv-fix/tv.sh undo`, then restart the TV. |
-| A TV software update brought the ads back | Turn USB debugging on, then run `connect` and `apply` again. |
+| A TV software update brought the ads back | See "After a TV software update" above: `connect`, then `check`. |
+| The Home button goes to Google again | Settings > Accessibility > Projectivy Launcher: Enable off, Back, Enable on, Allow. Then run `check`. |
 | Anything else | Copy what Terminal printed and paste it to Claude. |
 
 ## Files
 
-- `tv.sh`: the tool (setup, connect, scan, apply, undo, finish). Runs on the bash every Mac has.
+- `tv.sh`: the tool (setup, connect, scan, apply, undo, check, finish). Runs on the bash every Mac has.
 - `packages/tcl-google-tv.txt`: the list of apps to switch off.
 - On your Mac, everything is in `~/tv-fix/`: ADB, a backup of the TV's original app list
   (`backup-original.txt`), and `disabled.txt`, the exact record `undo` uses.
