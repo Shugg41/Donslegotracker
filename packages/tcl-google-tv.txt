@@ -8,6 +8,12 @@
 # each tested by an owner on a real TV. The number after each name is how many of those 51 lists
 # switch it off. Only the well-agreed ones are on; the rest are below, commented out.
 #
+# Checked against the G10 list (TCL 2023+ US/EU sets, Android 12, build STT2.230203.001), which owners
+# of that exact board tested. Kept on because of it:
+#   - com.tcl.ttvs: on several G10 units it also runs TCL's firmware updater (versionUpdateApp).
+#     Samba TV's tracking is its own app, tv.samba.ssm.ui, which IS switched off below.
+#   - com.tcl.dashboard, com.tcl.autopair, com.tcl.systemserver, com.tcl.tv, com.tcl.tvinput, com.tcl.suspension.
+#
 # Deliberately left ON (tv.sh refuses them anyway):
 #   - The Google TV home screen (launcherx) and setupwraith. CleanYourTV only switches those off
 #     after installing its own launcher; we use Projectivy Launcher on top instead, which keeps
@@ -16,7 +22,7 @@
 #     TCL's TV/HDMI input apps (com.tcl.tv, com.tcl.tvinput, com.tcl.suspension) and core Android.
 
 # --- TCL tracking and analytics ---
-com.tcl.ttvs                            # 19/51  Samba TV "ACR" (watches what's on screen), TCL analytics
+tv.samba.ssm.ui                         #  4/51  Samba TV "ACR": watches what's on screen to target ads
 com.tcl.bi                              # 12/51  TCL "BI" usage analytics
 com.tcl.logkit                          # 35/51  log capture and upload to TCL
 com.tcl.usercenter                      # 39/51  TCL account sign-in nags
@@ -26,14 +32,14 @@ com.android.tv.feedbackconsent          # 19/51  feedback consent prompt
 # --- TCL ads, promos and pushed content ---
 com.tcl.channelplus                     # 37/51  TCL Live / FAST ad-supported channels
 com.tcl.tv.tclhome_passive              # 39/51  pushes TCL content onto the home screen at boot
-com.tcl.partnercustomizer               # 38/51  TCL changes to the Google TV home rows
+# com.tcl.partnercustomizer             # 38/51  TCL home-row tweaks; KEPT: on G10 TVs the remote's YouTube button goes through it
 com.tcl.messagebox                      # 45/51  TCL push messages and promos
 com.tcl.waterfall.overseas              # 39/51  TCL movie/show recommendation browser
 com.tcl.interactive                     # 21/51  TCL TIAS background service
 com.tcl.tv.plus                         #  9/51  TCL TV+ free (ad) channels app
 
 # --- Silent app installers (put sponsored apps back after you remove them) ---
-android.autoinstalls.config.google.gtvpai   # 34/51  silently installs partner apps
+# android.autoinstalls.config.google.gtvpai # 34/51  partner-app installer; KEPT: on G10 TVs HDMI wasn't checked without it
 com.google.android.partnersetup         # 33/51  partner attribution
 com.tcl.smartlink.core                  #  8/51  TCL silent partner-app installer
 com.tcl.overseasappshow                 #  8/51  factory promo service that re-enables partner apps
@@ -54,6 +60,7 @@ com.tcl.smartalexa                      # 35/51  Alexa (not Google Assistant)
 com.google.android.onetimeinitializer   # 24/51  first-setup leftover
 
 # --- Optional: take the # off any you never use ---
+# com.tcl.ttvs                          # 19/51  TCL analytics; on G10 TVs also the firmware updater, so KEEP
 # com.google.android.play.games         # 43/51  Google Play Games
 # com.google.android.videos             # 30/51  Google TV movie store (keep if you buy/rent movies)
 # com.google.android.youtube.tvmusic    # 22/51  YouTube Music

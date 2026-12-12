@@ -56,7 +56,7 @@ is one line: copy it, paste it into Terminal (Command-V), and press Return.
 **Step 1: download the tool** (once)
 
 ```
-mkdir -p ~/tv-fix && curl -fsSL https://raw.githubusercontent.com/Shugg41/tcl-tv-fix/main/tv.sh -o ~/tv-fix/tv.sh && bash ~/tv-fix/tv.sh setup
+mkdir -p ~/tv-fix && curl -fsSL https://raw.githubusercontent.com/Shugg41/Donslegotracker/main/tv.sh -o ~/tv-fix/tv.sh && bash ~/tv-fix/tv.sh setup
 ```
 
 This downloads Google's official ADB tool (the standard way to talk to Android devices) into a

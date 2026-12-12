@@ -15,7 +15,7 @@
 
 set -u
 
-REPO_RAW="https://raw.githubusercontent.com/Shugg41/tcl-tv-fix/main"
+REPO_RAW="https://raw.githubusercontent.com/Shugg41/Donslegotracker/main"   # GitHub redirects it if the repo is renamed
 DIR="$HOME/tv-fix"
 TOOLS="$DIR/platform-tools"
 ADB="$TOOLS/adb"
@@ -148,14 +148,20 @@ cmd_connect() {
 
   "$ADB" start-server >/dev/null 2>&1
   say "Connecting to $ip ..."
-  "$ADB" connect "$ip:5555" 2>&1 | tr -d '\r'
+  local out
+  out=$("$ADB" connect "$ip:5555" 2>&1 | tr -d '\r')
+  say "$out"
   sleep 2
   st=$(state_of "$ip:5555")
 
-  if printf '%s' "$st" | grep -q unauthorized; then
+  # First time: the TV shows "Allow USB debugging?" and adb reports unauthorized or
+  # "failed to authenticate" until someone presses Allow. Wait for that, then try again.
+  if printf '%s %s' "$st" "$out" | grep -Eq 'unauthorized|failed to authenticate'; then
     bold "Look at the TV now: it asks \"Allow USB debugging?\""
     say "Tick \"Always allow from this computer\", choose Allow, then press Return here."
     read -r _
+    "$ADB" connect "$ip:5555" >/dev/null 2>&1
+    sleep 2
     st=$(state_of "$ip:5555")
   fi
 
