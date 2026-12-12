@@ -1,0 +1,72 @@
+# TCL Google TV: ad, tracking and promo apps to switch off.
+#
+# Used by:  bash ~/tv-fix/tv.sh apply
+# Every app is DISABLED (pm disable-user), not uninstalled. Undo: bash ~/tv-fix/tv.sh undo
+# Apps that aren't on your TV are skipped. Put a # in front of any line to keep that app.
+#
+# Source: the 51 TCL Google TV lists in CleanYourTV (github.com/Gathin23/cleanyourtv, MIT licence),
+# each tested by an owner on a real TV. The number after each name is how many of those 51 lists
+# switch it off. Only the well-agreed ones are on; the rest are below, commented out.
+#
+# Deliberately left ON (tv.sh refuses them anyway):
+#   - The Google TV home screen (launcherx) and setupwraith. CleanYourTV only switches those off
+#     after installing its own launcher; we use Projectivy Launcher on top instead, which keeps
+#     voice search, casting and Wi-Fi working.
+#   - Google Play and Play services, the keyboard, the remote service, the Assistant (mic button),
+#     TCL's TV/HDMI input apps (com.tcl.tv, com.tcl.tvinput, com.tcl.suspension) and core Android.
+
+# --- TCL tracking and analytics ---
+com.tcl.ttvs                            # 19/51  Samba TV "ACR" (watches what's on screen), TCL analytics
+com.tcl.bi                              # 12/51  TCL "BI" usage analytics
+com.tcl.logkit                          # 35/51  log capture and upload to TCL
+com.tcl.usercenter                      # 39/51  TCL account sign-in nags
+com.google.android.feedback             # 49/51  Google feedback reporter
+com.android.tv.feedbackconsent          # 19/51  feedback consent prompt
+
+# --- TCL ads, promos and pushed content ---
+com.tcl.channelplus                     # 37/51  TCL Live / FAST ad-supported channels
+com.tcl.tv.tclhome_passive              # 39/51  pushes TCL content onto the home screen at boot
+com.tcl.partnercustomizer               # 38/51  TCL changes to the Google TV home rows
+com.tcl.messagebox                      # 45/51  TCL push messages and promos
+com.tcl.waterfall.overseas              # 39/51  TCL movie/show recommendation browser
+com.tcl.interactive                     # 21/51  TCL TIAS background service
+com.tcl.tv.plus                         #  9/51  TCL TV+ free (ad) channels app
+
+# --- Silent app installers (put sponsored apps back after you remove them) ---
+android.autoinstalls.config.google.gtvpai   # 34/51  silently installs partner apps
+com.google.android.partnersetup         # 33/51  partner attribution
+com.tcl.smartlink.core                  #  8/51  TCL silent partner-app installer
+com.tcl.overseasappshow                 #  8/51  factory promo service that re-enables partner apps
+
+# --- Ad personalisation ("Privacy Sandbox") ---
+com.android.adservices.api              #  9/51  Android's ad-targeting service
+
+# --- Store demo / hotel mode (never needed at home) ---
+com.tcl.exhibit                         # 27/51  store demo mode
+com.tcl.esticker                        # 48/51  store demo stickers
+com.tcl.hotelmenu                       # 19/51  hotel mode
+
+# --- Preloaded extras ---
+com.tcl.ocean.instructions              # 40/51  e-manual
+com.tcl.repairguide                     # 27/51  repair guide
+com.tcl.guard                           # 39/51  TCL "cleaner" (slows the TV down)
+com.tcl.smartalexa                      # 35/51  Alexa (not Google Assistant)
+com.google.android.onetimeinitializer   # 24/51  first-setup leftover
+
+# --- Optional: take the # off any you never use ---
+# com.google.android.play.games         # 43/51  Google Play Games
+# com.google.android.videos             # 30/51  Google TV movie store (keep if you buy/rent movies)
+# com.google.android.youtube.tvmusic    # 22/51  YouTube Music
+# com.tcl.dashboard                     # 34/51  TCL panel, gift box, promo messages (some owners keep it)
+# com.tcl.ui_mediaCenter                # 22/51  USB media player
+# com.tcl.gallery                       # 17/51  USB photo gallery + TCL screensaver
+# com.tcl.gamebar                       # 15/51  game mode overlay (keep if you game)
+# com.tcl.magiconnectfree               # 14/51  T-Cast phone mirroring
+# com.tcl.miracast                      #  9/51  Miracast screen mirroring
+# com.tcl.airplay2                      #  6/51  AirPlay (keep if you cast from an iPhone)
+# com.tcl.t_solo                        # 22/51  Bluetooth headphones "listen alone"
+# com.tcl.hearaid                       # 17/51  hearing-aid audio mode
+# com.tcl.UpdatePeripheral              # 18/51  TCL soundbar updater (keep if you have a TCL soundbar)
+# com.android.printspooler              # 16/51  printing
+# com.android.ondevicepersonalization.services  # 9/51  on-device ad personalisation
+# com.android.federatedcompute.services # 9/51  ad-model training
