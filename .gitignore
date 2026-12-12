@@ -1,9 +1,7 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
+# macOS
+.DS_Store
 
-# Streamlit secrets (never commit tokens)
-.streamlit/secrets.toml
+# Anything tv.sh writes locally (it uses ~/tv-fix/, but just in case it's run in the repo)
+tv-fix/
+backup-*.txt
+disabled.txt

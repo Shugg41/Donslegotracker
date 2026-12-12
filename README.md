@@ -1,128 +1,145 @@
-# 🧱 The Brick Bench
+# TCL TV fix: get rid of the ads on a TCL Google TV
 
-A phone-first LEGO collection and build-time tracker. Add a set by typing the
-number off the box, start a stopwatch when you sit down to build, snap progress
-photos as you go, and watch the hours and piece counts add up.
+A TCL Google TV is full of ads: sponsored rows on the home screen, TCL's own "free channels"
+and promo pop-ups, and Samba TV software that watches what's on screen to target ads. This repo
+fixes that in three parts, and every change can be undone.
 
-Built with [Streamlit](https://streamlit.io). The whole app is one file:
-[`brick_bench.py`](./brick_bench.py).
+| Part | Where | Time | What you get |
+|---|---|---|---|
+| 1. New home screen | TV only | 10 min | No ad rows on the home screen. **The biggest win.** |
+| 2. Switch off TCL's ad and tracking apps | TV + Mac | 20 min | No TCL promos, no Samba TV tracking, no sneaky app installs |
+| 3. Close up | TV + Mac | 2 min | Developer mode off again |
 
----
-
-## For the person using it
-
-**Adding a set** — tap **➕ Add a LEGO set**, type the number printed on the box
-(like `10276`) or the set's name (like `Millennium Falcon`), and pick it from
-the list. The name, theme, piece count, year, minifigure count and official
-picture all fill themselves in. Want it but don't own it yet? Tap **⭐ Wishlist**
-instead — and hit **🛒 I bought it!** when you get it.
-
-**Timing a build** — open a set and hit **▶️ Start build session**. The clock
-keeps running even if you close the app or your phone locks — come back later
-and hit **⏹️ Stop & save**. Forgot to stop? A paused session saves itself after
-an hour, and you can always correct the minutes afterwards.
-
-**Finishing** — when the last brick clicks in, hit **🎉 I finished it!** on the
-set's Timer tab. Balloons.
-
-**Photos** — snap progress pictures from the **📸 Photos** tab, or right after a
-session when the app offers. They appear in the set's **📖 Journal** alongside
-your notes, newest first.
-
-**Finding things** — the search box above your sets matches names, set numbers
-and themes as you type.
-
-**Statuses** — 📦 Unbuilt · 🔧 Building · ✅ Built · ⏸️ On Hold (and ⭐ Wishlist
-for sets you don't own yet).
-
-**Is my stuff safe?** — every change is backed up automatically. If a backup
-ever fails, an orange warning appears at the top with a **Retry backup** button.
-No warning means it's saved. The bottom of the **📊 Stats** page can also hand
-you an Excel copy of everything.
+Nothing is uninstalled, only **switched off**. One command switches it all back on, and a
+factory reset also brings everything back.
 
 ---
 
-## For the person setting it up
+## Part 1: a new home screen (TV only, no computer)
 
-### Run it locally
+1. On the TV, open the **Google Play Store** app and install **Projectivy Launcher**.
+2. Open Projectivy. It walks you through making it your home screen. When it asks for an
+   **Accessibility** permission (that's how it takes over the Home button), allow it.
+3. Press **Home** on the remote. You should land on Projectivy, with no ads.
+4. While you're in the TV's settings:
+   - **Settings > Privacy > Ads**: turn on "Opt out of Ads Personalization", and choose
+     "Delete advertising ID".
+   - **Settings > Privacy > Usage & Diagnostics**: off.
+   - If you see anything about **Samba TV** or "Viewing information" in TCL's settings: turn it off.
 
-```bash
-pip install -r requirements.txt
-streamlit run brick_bench.py
+The Google TV home screen is still there underneath (on purpose: voice search and casting need
+it), it just isn't what the Home button opens any more.
+
+> **Remote feels laggy afterwards?** On some TVs Projectivy's Accessibility permission slows the
+> remote a little. Turn it off in **Settings > Accessibility**; Projectivy still works, it just
+> can't grab the Home button as reliably.
+
+---
+
+## Part 2: switch off TCL's ad and tracking apps (TV + Mac)
+
+### On the TV: turn on developer mode (one time)
+
+1. **Settings > System > About**. Scroll down to **Android TV OS build** and press OK on it
+   **7 times**. It says "You are now a developer".
+2. Back to **Settings > System > Developer options**. Turn on **USB debugging**.
+3. Find the TV's address: **Settings > Network & Internet**, choose your Wi-Fi. Write down the
+   **IP address** (it looks like `192.168.1.23`).
+
+The Mac must be on the **same Wi-Fi** as the TV.
+
+### On the Mac: open Terminal
+
+Press **Command-Space**, type **Terminal**, press Return. A window with text opens. Each step below
+is one line: copy it, paste it into Terminal (Command-V), and press Return.
+
+**Step 1: download the tool** (once)
+
+```
+mkdir -p ~/tv-fix && curl -fsSL https://raw.githubusercontent.com/Shugg41/tcl-tv-fix/main/tv.sh -o ~/tv-fix/tv.sh && bash ~/tv-fix/tv.sh setup
 ```
 
-It opens at http://localhost:8501 and works with no configuration at all —
-you just type set details in by hand and nothing is backed up off the machine.
-The secrets below are what turn on the good parts.
+This downloads Google's official ADB tool (the standard way to talk to Android devices) into a
+folder called `tv-fix` in your home folder. If the newest version doesn't run on an older Mac,
+it picks an older one by itself.
 
-### Secrets
+**Step 2: connect to the TV**
 
-Settings live in `.streamlit/secrets.toml` locally, or under
-*Manage app → Settings → Secrets* on Streamlit Community Cloud. That file is
-gitignored — never commit tokens.
-
-```toml
-# Backup + photo storage (strongly recommended)
-GITHUB_TOKEN = "ghp_..."          # fine-grained PAT with Contents: read & write
-GITHUB_REPO  = "username/reponame"
-
-# Automatic set lookup (recommended — this is what makes adding sets one-tap)
-REBRICKABLE_API_KEY = "..."
-
-# Simple PIN lock (recommended — the app URL is public without it)
-APP_PIN = "1234"
+```
+bash ~/tv-fix/tv.sh connect
 ```
 
-**`GITHUB_TOKEN` / `GITHUB_REPO`** — the app has no server database. It keeps
-its data in a SQLite file, `lego_db.db`, and pushes that file to this repo after
-every change; build photos go to `photos/` the same way. Without these two, the
-app still runs, but the container it runs on is disposable — restarts lose
-everything. Create the token at *GitHub → Settings → Developer settings →
-Personal access tokens → Fine-grained tokens*, scoped to just this repository
-with **Contents: read & write**.
+Type the TV's IP address when it asks. **Look at the TV**: it asks "Allow USB debugging?". Tick
+"Always allow from this computer" and choose **Allow**. (If the quick way doesn't work, the tool
+walks you through pairing with a code from the TV instead.)
 
-**`REBRICKABLE_API_KEY`** — free, takes about two minutes:
+**Step 3: scan the TV, and paste the result to Claude**
 
-1. Make an account at [rebrickable.com](https://rebrickable.com).
-2. Go to *Account → Settings → API* and generate a key.
-3. Paste it in as `REBRICKABLE_API_KEY`.
+```
+bash ~/tv-fix/tv.sh scan
+```
 
-That's what powers the set search — name, theme, piece count, year, minifig
-count and set picture, all from the number on the box. Without it, the add-set
-form falls back to typing the details in by hand, and everything else in the app
-works exactly the same.
+This lists the apps on the TV and **copies the list**. Go to the Claude chat and paste it
+(Command-V). The list only has app names and the TV model, nothing personal. Claude checks the
+switch-off list against your exact TV and adjusts it if needed.
 
-**`APP_PIN`** — any string; whoever opens the app must type it once. After a
-correct entry the PIN rides along in the page URL, so bookmarking the unlocked
-page means never typing it again on that device. It's a garden gate, not a bank
-vault — it keeps strangers who stumble on the URL from scribbling on the
-collection, nothing more. Leave it unset for no lock.
+**Step 4: switch them off**
 
-### Deploying to Streamlit Community Cloud
+```
+bash ~/tv-fix/tv.sh apply
+```
 
-1. Point a new app at this repo, main file `brick_bench.py`.
-2. Add the secrets above under *Manage app → Settings → Secrets*.
-3. Free apps sleep after ~12 hours without visitors, and cold starts take a
-   minute or two. The [keep-awake workflow](.github/workflows/keep-awake.yml)
-   visits the app every 2 hours to prevent that — set a repository variable
-   named `APP_URL` to your app's URL (*Settings → Secrets and variables →
-   Actions → Variables*) to switch it on. If you set `APP_PIN`, include it in
-   the variable so the pinger gets past the lock:
-   `https://your-app.streamlit.app/?key=YOURPIN`
+It shows exactly which apps it will switch off and waits for you to type `yes`. Then
+**restart the TV** (hold the remote's power button until it restarts) and check that HDMI inputs,
+your streaming apps and casting all still work.
 
-### What's stored where
+**Changed your mind? Undo everything:**
 
-| | |
+```
+bash ~/tv-fix/tv.sh undo
+```
+
+---
+
+## Part 3: close up
+
+```
+bash ~/tv-fix/tv.sh finish
+```
+
+Then on the TV: **Settings > System > Developer options**, turn **USB debugging off**. Leaving it
+on lets other devices on your Wi-Fi try to connect to the TV. Your changes stay in place.
+
+---
+
+## What gets switched off
+
+The full list, with what each app does, is in [`packages/tcl-google-tv.txt`](packages/tcl-google-tv.txt).
+In short: Samba TV and TCL tracking and analytics, TCL's ad-supported "free channels" and promo
+messages, the apps that silently reinstall sponsored apps, store-demo mode, and a few preloaded
+extras (e-manual, TCL's "cleaner", Alexa). Apps that aren't on your TV are skipped.
+
+**Never touched** (the tool refuses them even if a list includes them): the Google TV home
+screen, Google Play, the keyboard, the remote, the Google Assistant mic button, the TV's HDMI and
+input apps, and core Android.
+
+The list comes from [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (MIT licence), a large
+open-source project where TV owners share lists they've tested on their own sets. This one
+combines its 51 TCL Google TV lists and keeps only the well-agreed entries.
+
+## If something goes wrong
+
+| Problem | Fix |
 |---|---|
-| `lego_db.db` | SQLite: sets, build sessions, photo records, the running timer |
-| `photos/` | Uploaded build photos |
-| `brick_bench.py` | The entire app |
+| "Can't reach the TV" | Is the TV on, and the Mac on the same Wi-Fi? Run `connect` again: the TV's address can change. |
+| The TV never asked "Allow USB debugging?" | Make sure USB debugging is on, then run `connect` again. |
+| Something on the TV stopped working | `bash ~/tv-fix/tv.sh undo`, then restart the TV. |
+| A TV software update brought the ads back | Turn USB debugging on, then run `connect` and `apply` again. |
+| Anything else | Copy what Terminal printed and paste it to Claude. |
 
-Tables: `Sets` (set_num, name, theme, pieces, year, minifigs, image_url, status,
-rating, notes, last_worked, price_paid), `Build_Logs`, `Photos`, `Active_Timer`,
-`App_State`. Wishlist sets are rows with `status='Wishlist'`.
+## Files
 
----
-
-*LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or
-endorse this project. Set data comes from [Rebrickable](https://rebrickable.com).*
+- `tv.sh`: the tool (setup, connect, scan, apply, undo, finish). Runs on the bash every Mac has.
+- `packages/tcl-google-tv.txt`: the list of apps to switch off.
+- On your Mac, everything is in `~/tv-fix/`: ADB, a backup of the TV's original app list
+  (`backup-original.txt`), and `disabled.txt`, the exact record `undo` uses.
